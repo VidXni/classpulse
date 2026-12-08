@@ -1,0 +1,16 @@
+@"
+# dependencies
+node_modules
+
+# secrets - never commit these
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+
+# build output
+dist
+
+# Supabase CLI local files
+supabase/.temp
+"@ | Set-Content -Encoding ascii .gitignore
