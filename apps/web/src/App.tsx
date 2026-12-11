@@ -1,7 +1,22 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AuthProvider }                           from './components/AuthProvider'
+import { RequireAuth }                            from './components/RequireAuth'
+import Login                                      from './pages/Login'
+import Dashboard                                  from './pages/Dashboard'
+
 export default function App() {
   return (
-    <main className="min-h-screen grid place-items-center bg-slate-50">
-      <h1 className="text-3xl font-semibold text-indigo-600">ClassPulse</h1>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          {/* Everything inside needs a signed-in user with a role */}
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<Dashboard />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
