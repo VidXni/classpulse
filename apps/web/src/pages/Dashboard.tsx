@@ -1,36 +1,57 @@
-  // Temporary dashboard to prove sign-in + RLS work. Step 2.4 replaces it.
-import { useEffect, useState } from 'react'
+// Home page: one card per class the user can see.
+// Teachers see their own classes, leaders their whole school, admin everything.
+// The SAME query serves all three: RLS decides what comes back.
+import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { listMyClasses, type MyClass } from '../lib/queries'
+import { listMyClasses } from '../lib/queries'
+import { useQuery } from '../lib/useQuery'
 
 export default function Dashboard() {
-  const { profile, session, signOut } = useAuth()
-  const [classes, setClasses] = useState<MyClass[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { profile } = useAuth()
+  const { data: classes, error, loading } = useQuery('my-classes', listMyClasses)
 
-  useEffect(() => {
-    listMyClasses().then(setClasses).catch((e: Error) => setError(e.message))
-  }, [])
+  const heading =
+    profile?.role === 'leader' ? 'All classes in your school'
+    : profile?.role === 'admin' ? 'All classes'
+    : 'Your classes'
+
+  // Group by school, so a leader or admin sees a clear structure.
+  const bySchool = new Map<string, NonNullable<typeof classes>>()
+  for (const c of classes ?? []) {
+    const school = c.school_name ?? 'Unknown school'
+    bySchool.set(school, [...(bySchool.get(school) ?? []), c])
+  }
 
   return (
-    <main className="mx-auto max-w-2xl p-8 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">ClassPulse</h1>
-        <button onClick={signOut} className="text-sm text-indigo-600 underline">
-          Sign out
-        </button>
-      </div>
-      <p className="text-slate-600">
-        Signed in as <b>{profile?.full_name ?? session?.user.email}</b> ({profile?.role})
-      </p>
-      {error && <p className="text-red-600">{error}</p>}
-      <ul className="list-disc pl-6">
-        {classes?.map((c) => (
-          <li key={c.class_id}>
-            {c.class_name} - {c.school_name} - {c.students} students
-          </li>
-        ))}
-      </ul>
-    </main>
+    <section className="space-y-6">
+      <h1 className="text-2xl font-semibold text-slate-900">{heading}</h1>
+
+      {loading && <p className="text-slate-500">Loading classes...</p>}
+      {error && <p className="text-red-600">Could not load classes: {error}</p>}
+      {!loading && !error && classes?.length === 0 && (
+        <p className="text-slate-600">No classes are assigned to you yet.</p>
+      )}
+
+      {[...bySchool.entries()].map(([school, list]) => (
+        <div key={school} className="space-y-3">
+          {(profile?.role === 'admin' || bySchool.size > 1) && (
+            <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">{school}</h2>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((c) => (
+              <Link
+                key={c.class_id}
+                to={`/classes/${c.class_id}`}
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow"
+              >
+                <p className="text-2xl font-semibold text-slate-900">{c.class_name}</p>
+                <p className="text-sm text-slate-500">Grade {c.grade}</p>
+                <p className="mt-3 text-sm text-slate-700">{c.students} students</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }
