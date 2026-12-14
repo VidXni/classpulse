@@ -1,3 +1,4 @@
 {
-  "deno.enablePaths": ["supabase/functions", "supabase/seed", "eval"]
+  "deno.enablePaths": ["supabase/functions", "supabase/seed", "eval"],
+  "deno.config"     : "./supabase/functions/deno.json"
 }
