@@ -1,10 +1,10 @@
-  // All database reads for the web app, in one typed place.
-  // Pages call these functions, never `supabase` directly, so:
-  //  - every query is written once and reused,
-  //  - errors are handled the same way everywhere,
-  //  - the tool functions the AI uses (class_summary, ...) are the same
-  //    ones the charts use, so chat and dashboard never disagree.
-  // No access checks here: RLS in the database decides what comes back.
+// All database reads for the web app, in one typed place.
+// Pages call these functions, never `supabase` directly, so:
+//  - every query is written once and reused,
+//  - errors are handled the same way everywhere,
+//  - the tool functions the AI uses (class_summary, ...) are the same
+//    ones the charts use, so chat and dashboard never disagree.
+// No access checks here: RLS in the database decides what comes back.
 import { supabase } from './supabase'
 import type { Database } from './database.types'
 
@@ -103,4 +103,54 @@ export async function flagStudents(
     }),
     'flagStudents',
   )
+}
+
+// ---------- the AI assistant ----------
+
+export interface ChatTurn {
+  role: 'user' | 'model'
+  text: string
+}
+
+export interface AskResponse {
+  answer: string
+  outcome: 'ok' | 'no_data' | 'out_of_scope' | 'fallback' | 'error'
+  toolCalls: { name: string; args: unknown; found: boolean; rows?: number; error?: string }[]
+  latencyMs: number
+  language: string
+}
+
+/** Ask ClassPulse. The signed-in user's token is attached automatically, so RLS applies. */
+export async function askQuestion(question: string, history: ChatTurn[]): Promise<AskResponse> {
+  const { data, error } = await supabase.functions.invoke<AskResponse>('ask', {
+    body: { question, history: history.slice(-6) },
+    timeout: 60_000, // never leave the chat stuck on "Thinking..."
+  })
+  if (error) {
+    if (error.name === 'AbortError' || /abort|timed? ?out/i.test(error.message)) {
+      throw new Error('ClassPulse took too long to answer (over 60 s). Please try again.')
+    }
+    // Pull the real reason out of the HTTP error. Our function sends { error },
+    // Supabase's gateway sends { message } or { msg } (e.g. "Invalid JWT", BOOT_ERROR).
+    let message = error.message
+    const ctx = (error as { context?: Response }).context
+    if (ctx && typeof ctx.text === 'function') {
+      try {
+        const text = await ctx.text()
+        let reason = text
+        try {
+          const body = JSON.parse(text)
+          reason = body?.error ?? body?.message ?? body?.msg ?? (body?.code ? String(body.code) : text)
+        } catch {
+          /* not JSON: use the raw text */
+        }
+        if (reason) message = `${ctx.status}: ${String(reason).slice(0, 300)}`
+      } catch {
+        /* keep the generic message */
+      }
+    }
+    throw new Error(message)
+  }
+  if (!data) throw new Error('Empty response from ClassPulse')
+  return data
 }

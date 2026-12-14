@@ -8,6 +8,7 @@ import { useQuery }                                                from '../lib/
 import { StudentTable }                                            from '../components/StudentTable'
 import { SkillMultiples, type ChartPoint }                         from '../components/SkillMultiples'
 import { StudentProgress }                                         from '../components/StudentProgress'
+import { AskBox }                                                  from '../components/AskBox'
 
   // Weekly class average per skill, rounded to 1 decimal like the tools.
 function weeklyAverages(rows: { skill: string; score: number; noted_on: string }[]): ChartPoint[] {
@@ -52,33 +53,33 @@ export default function ClassView() {
   const codes = (students.data ?? []).map((s) => s.display_code)
 
   return (
-    <section className="space-y-6">
+    <section className = "space-y-6">
       <div>
-        <Link to="/" className="text-sm text-indigo-600 underline">
+        <Link to = "/" className = "text-sm text-indigo-600 underline">
           &larr; All classes
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold text-slate-900">Class {cls.data.name}</h1>
-        <p className="text-slate-500">
+        <h1 className = "mt-2 text-2xl font-semibold text-slate-900">Class {cls.data.name}</h1>
+        <p  className = "text-slate-500">
           Grade {cls.data.grade} &middot; {codes.length} students
         </p>
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium text-slate-700">Class average per skill, last 4 weeks</h2>
+      <div className = "space-y-2">
+      <h2  className = "text-sm font-medium text-slate-700">Class average per skill, last 4 weeks</h2>
         {observations.loading && <p className="text-slate-500">Loading charts...</p>}
         {observations.error && <p className="text-red-600">Could not load charts: {observations.error}</p>}
         {summary.error && <p className="text-red-600">Could not load summary: {summary.error}</p>}
         {observations.data && (
           <SkillMultiples
-            points={weeklyAverages(observations.data)}
-            renderHeadline={(skill) => {
+            points         = {weeklyAverages(observations.data)}
+            renderHeadline = {(skill) => {
               const row = summary.data?.find((r) => r.skill === skill)
               if (!row) return null
               const trend = Number(row.trend)
               return (
-                <p className="text-xs text-slate-500">
-                  <strong className="text-2xl font-semibold text-slate-900">{Number(row.avg_score).toFixed(1)}</strong>
-                  <span className="ml-1">
+                <p      className = "text-xs text-slate-500">
+                <strong className = "text-2xl font-semibold text-slate-900">{Number(row.avg_score).toFixed(1)}</strong>
+                <span   className = "ml-1">
                     {trend === 0 ? 'steady' : `${trend > 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)}`}
                   </span>
                 </p>
@@ -86,10 +87,19 @@ export default function ClassView() {
             }}
           />
         )}
-        <p className="text-xs text-slate-500">
-          Big number = 4-week average; ▲▼ = recent 2 weeks vs the 2 before. Scale 1 (needs support) to 5 (strong).
+        <p  className = "text-xs text-slate-500">
+        Big number    = 4-week average; ▲▼ = recent 2 weeks vs the 2 before. Scale 1 (needs support) to 5 (strong).
         </p>
       </div>
+
+      <AskBox
+        key         = {cls.data.id}
+        suggestions = {[
+          `How is ${cls.data.name} doing in self-control?`,
+          `Which students in ${cls.data.name} need help with self-control?`,
+          'How can I help a child focus in class?',
+        ]}
+      />
 
       {selected && <StudentProgress code={selected} onClose={() => setSelected(null)} />}
 
