@@ -365,6 +365,28 @@ export type Database = {
           },
         ]
       }
+      wa_outbox: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          phone_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          phone_hash: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          phone_hash?: string
+        }
+        Relationships: []
+      }
       wa_processed: {
         Row: {
           message_id: string
@@ -466,6 +488,7 @@ export type Database = {
       }
       my_role: { Args: Record<PropertyKey, never>; Returns: string }
       my_school_id: { Args: Record<PropertyKey, never>; Returns: string }
+      redeem_link_code: { Args: { p_code: string }; Returns: string }
       skill_list: { Args: Record<PropertyKey, never>; Returns: string[] }
       student_progress: {
         Args: { p_code: string; p_skill?: string; p_weeks?: number }
@@ -478,6 +501,15 @@ export type Database = {
         }[]
       }
       teaches_class: { Args: { cid: string }; Returns: boolean }
+      unlink_whatsapp: { Args: Record<PropertyKey, never>; Returns: undefined }
+      whatsapp_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          language: string
+          linked: boolean
+          linked_at: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

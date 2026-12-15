@@ -154,3 +154,27 @@ export async function askQuestion(question: string, history: ChatTurn[]): Promis
   if (!data) throw new Error('Empty response from ClassPulse')
   return data
 }
+
+// ---------- WhatsApp linking ----------
+
+export interface WhatsAppStatus {
+  linked: boolean
+  language: string | null
+  linked_at: string | null
+}
+
+/** Is the signed-in user's account linked to a WhatsApp number? */
+export async function getWhatsAppStatus(): Promise<WhatsAppStatus> {
+  const rows = unwrap(await supabase.rpc('whatsapp_status'), 'getWhatsAppStatus') as WhatsAppStatus[]
+  return rows[0] ?? { linked: false, language: null, linked_at: null }
+}
+
+/** Link the phone that received this code to the signed-in user. Throws with a readable message. */
+export async function redeemLinkCode(code: string): Promise<void> {
+  const { error } = await supabase.rpc('redeem_link_code', { p_code: code })
+  if (error) throw new Error(error.message)
+}
+
+export async function unlinkWhatsApp(): Promise<void> {
+  unwrap(await supabase.rpc('unlink_whatsapp'), 'unlinkWhatsApp')
+}

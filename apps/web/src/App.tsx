@@ -5,6 +5,7 @@ import { AppLayout }                              from './components/AppLayout'
 import Login                                      from './pages/Login'
 import Dashboard                                  from './pages/Dashboard'
 import ClassView                                  from './pages/ClassView'
+import LinkWhatsApp                               from './pages/LinkWhatsApp'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           <Route element = {<AppLayout />}>
           <Route path    = "/" element            = {<Dashboard />} />
           <Route path    = "/classes/:id" element = {<ClassView />} />
+          <Route path    = "/whatsapp" element    = {<LinkWhatsApp />} />
             </Route>
           </Route>
           <Route path = "*" element = {<Navigate to="/" replace />} />
