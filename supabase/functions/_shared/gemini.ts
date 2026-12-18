@@ -9,6 +9,12 @@ import { runTool, toolDeclarations, type ToolResult } from './tools.ts'
 import { unsupportedClaims } from './check.ts'
 
 const MAX_ROUNDS = 4
+// Gemini sometimes holds a request open without answering (seen when the
+// daily quota runs out). Without a limit the web chat times out and a
+// WhatsApp user gets no reply at all. With one, a stuck call becomes an
+// error -> one retry -> the short fallback, which is logged.
+const CALL_TIMEOUT_MS = 20_000 // one Gemini request
+const TOTAL_TIMEOUT_MS = 45_000 // the whole question; the web app gives up at 60 s
 
 const FALLBACK: Record<Lang, string> = {
   en: "Sorry, I couldn't answer that reliably. Please try rephrasing, or ask about a class summary, a student's progress, or students who need support.",
@@ -84,8 +90,15 @@ export async function askClassPulse(opts: {
   let tokensIn = 0
   let tokensOut = 0
 
+  const deadline = Date.now() + TOTAL_TIMEOUT_MS
+
   async function generate(c: Content[]) {
-    const res = await once(() => ai.models.generateContent({ model, contents: c, config }))
+    const res = await once(() => {
+      const left = Math.min(CALL_TIMEOUT_MS, deadline - Date.now())
+      if (left <= 0) throw new Error('Gemini: out of time for this question')
+      // A fresh signal per attempt, so the retry gets its own time.
+      return ai.models.generateContent({ model, contents: c, config: { ...config, abortSignal: AbortSignal.timeout(left) } })
+    })
     tokensIn += res.usageMetadata?.promptTokenCount ?? 0
     tokensOut += (res.usageMetadata?.candidatesTokenCount ?? 0) + (res.usageMetadata?.thoughtsTokenCount ?? 0)
     return res
